@@ -15,7 +15,9 @@ chmod 700 "$BACKUP_DIR"
 mysqldump -u "$DB_USER" --no-tablespaces \
     --set-gtid-purged=OFF ShopDB > "$BACKUP_DIR/full.sql"
 
-# Restore full backup to ShopDBReserve
+# Recreate reserve database before restoring
+mysql -u "$DB_USER" -e "DROP DATABASE IF EXISTS ShopDBReserve; CREATE DATABASE ShopDBReserve;"
+
 mysql -u "$DB_USER" ShopDBReserve < "$BACKUP_DIR/full.sql"
 
 # Backup only data, without table structure
@@ -24,7 +26,9 @@ mysqldump -u "$DB_USER" --no-tablespaces \
     --skip-triggers --skip-add-locks --skip-disable-keys \
     ShopDB > "$BACKUP_DIR/data.sql"
 
-# Restore data to ShopDBDevelopment
+# Refresh development data without changing the schema
+mysql -u "$DB_USER" -e "DELETE FROM ShopDBDevelopment.Products;"
+
 mysql -u "$DB_USER" ShopDBDevelopment < "$BACKUP_DIR/data.sql"
 
 echo "Backup and restore completed successfully!"
